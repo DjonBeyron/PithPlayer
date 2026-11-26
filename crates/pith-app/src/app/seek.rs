@@ -59,6 +59,21 @@ impl PithApp {
         }
     }
 
+    /// Прыжок к предыдущей или следующей реплике субтитров.
+    pub fn jump_subtitle(&mut self, direction: i32) {
+        let Some(engine) = self.engine.as_mut() else {
+            return;
+        };
+
+        if let Err(e) = engine.seek_subtitle(direction) {
+            tracing::warn!(error = %e, "прыжок по субтитрам не удался");
+            return;
+        }
+
+        // Видео было доиграно — с найденной реплики играем дальше.
+        self.resume_if_finished(0.0);
+    }
+
     /// Отправляет накопленный заказ, если движок освободился.
     pub(super) fn send_pending_seek(&mut self) {
         if self.key_seek_in_flight {

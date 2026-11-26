@@ -123,6 +123,16 @@ impl PithApp {
         }
     }
 
+    /// Переход к закладке из списка: на заданное число секунд раньше метки.
+    ///
+    /// Смещение только для просмотра — чтобы увидеть, что было перед репликой;
+    /// сама метка и нарезка не двигаются.
+    pub fn jump_to_bookmark(&mut self, seconds: f64) {
+        let offset = f64::from(self.settings.fragments.preview_offset_sec);
+
+        self.seek_absolute((seconds - offset).max(0.0));
+    }
+
     /// Убирает закладку, ближайшую к текущей позиции.
     pub fn remove_bookmark_here(&mut self) {
         let Some(key) = self.video_key() else {

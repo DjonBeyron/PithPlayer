@@ -7,9 +7,11 @@
 //! плейлисты файлов: для фильма отдельно ведутся «Диалоги», «На вырезку»,
 //! «Музыка», каждый со своей длительностью фрагмента и папкой вывода.
 
+mod actors;
 mod store;
 mod video;
 
+pub use actors::{ACTOR_SEPARATOR, append_actor, join_actors, split_actors};
 pub use store::Bookmarks;
 pub use video::{ListError, VideoBookmarks};
 

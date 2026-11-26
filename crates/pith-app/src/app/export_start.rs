@@ -80,7 +80,11 @@ impl PithApp {
             .map(|(index, bookmark)| Row {
                 number: index + 1,
                 text: bookmark.name.clone().unwrap_or_default(),
-                actor: bookmark.actor.clone(),
+                // Несколько актёров — одной строкой «актёр1 || актёр2».
+                actor: bookmark
+                    .actor
+                    .as_deref()
+                    .map(|a| pith_store::join_actors(&pith_store::split_actors(a))),
                 // Транскрипцию добывает поток выгрузки: сеть, и медленная.
                 sounds: Vec::new(),
             })

@@ -33,11 +33,15 @@ pub enum Command {
     ToggleSubtitles,
     OpenSearch,
     ToggleActors,
+    /// К началу предыдущей реплики субтитров.
+    SubtitlePrev,
+    /// К началу следующей реплики субтитров.
+    SubtitleNext,
 }
 
 impl Command {
     /// Все действия по порядку.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 17] = [
         Self::TogglePause,
         Self::SeekForward,
         Self::SeekBack,
@@ -53,6 +57,8 @@ impl Command {
         Self::ToggleSubtitles,
         Self::OpenSearch,
         Self::ToggleActors,
+        Self::SubtitlePrev,
+        Self::SubtitleNext,
     ];
 
     /// Меняет ли модификатор не действие, а его шаг.
@@ -86,6 +92,8 @@ impl Command {
             Self::ToggleSubtitles => Binding::key("V"),
             Self::OpenSearch => Binding::key("F").with_ctrl(),
             Self::ToggleActors => Binding::key("A"),
+            Self::SubtitlePrev => Binding::key("ArrowLeft").with_shift().with_alt(),
+            Self::SubtitleNext => Binding::key("ArrowRight").with_shift().with_alt(),
         }
     }
 }
@@ -120,6 +128,11 @@ impl Binding {
 
     pub fn with_shift(mut self) -> Self {
         self.shift = true;
+        self
+    }
+
+    pub fn with_alt(mut self) -> Self {
+        self.alt = true;
         self
     }
 

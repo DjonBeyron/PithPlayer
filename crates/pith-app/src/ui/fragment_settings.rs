@@ -158,6 +158,24 @@ fn show_defaults(fields: &mut FragmentSettingsDialog, ui: &mut egui::Ui) {
         });
 
         ui.add_space(12.0);
+        dialog::label(
+            ui,
+            tr!(
+                "Переход к закладке из списка: раньше метки на, с",
+                "Jump to a bookmark from the list: before the mark by, s"
+            ),
+        );
+        ui.add_space(6.0);
+        dialog::number(ui, &mut fields.preview_offset_sec, 0..=MAX_BUFFER);
+        dialog::hint(
+            ui,
+            tr!(
+                "Только для просмотра: метка и нарезка остаются на месте",
+                "For viewing only: the mark and the cut stay where they are"
+            ),
+        );
+
+        ui.add_space(12.0);
         dialog::divider(ui);
         ui.add_space(10.0);
 

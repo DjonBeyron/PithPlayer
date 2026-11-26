@@ -42,6 +42,8 @@ struct Actions {
     /// Показать или спрятать окно актёров.
     toggle_actors: bool,
     remove_bookmark: bool,
+    /// Прыжок по репликам: −1 назад, +1 вперёд.
+    subtitle_jump: i32,
 }
 
 pub fn handle_hotkeys(app: &mut PithApp, ctx: &egui::Context) {
@@ -109,6 +111,9 @@ pub fn handle_hotkeys(app: &mut PithApp, ctx: &egui::Context) {
     if actions.toggle_actors {
         app.toggle_actors_window();
     }
+    if actions.subtitle_jump != 0 {
+        app.jump_subtitle(actions.subtitle_jump);
+    }
 }
 
 fn collect_actions(i: &egui::InputState, hotkeys: &pith_store::Hotkeys) -> Actions {
@@ -142,6 +147,7 @@ fn collect_actions(i: &egui::InputState, hotkeys: &pith_store::Hotkeys) -> Actio
     // для перемотки: зажатая T насыпала бы закладок, а зажатая C — стопку
     // одинаковых копий в буфер.
     actions.seek += held_seek(i, hotkeys, step);
+    actions.subtitle_jump += held_subtitle_jump(i, hotkeys);
 
     actions
 }
@@ -164,6 +170,8 @@ fn apply(actions: &mut Actions, command: Command, step: f64) {
         Command::ToggleSubtitles => actions.toggle_subtitles = true,
         Command::OpenSearch => actions.open_search = true,
         Command::ToggleActors => actions.toggle_actors = true,
+        Command::SubtitlePrev => actions.subtitle_jump = -1,
+        Command::SubtitleNext => actions.subtitle_jump = 1,
     }
 }
 
@@ -222,6 +230,28 @@ fn held_seek(i: &egui::InputState, hotkeys: &pith_store::Hotkeys, step: f64) -> 
                     _ => None,
                 }
             }
+            _ => None,
+        })
+        .sum()
+}
+
+/// Зажатые клавиши прыжка по репликам: каждый повтор — ещё один прыжок.
+fn held_subtitle_jump(i: &egui::InputState, hotkeys: &pith_store::Hotkeys) -> i32 {
+    i.events
+        .iter()
+        .filter_map(|event| match event {
+            egui::Event::Key {
+                key,
+                physical_key,
+                pressed: true,
+                repeat: true,
+                modifiers,
+                ..
+            } => match command_for(hotkeys, physical_key.unwrap_or(*key), modifiers) {
+                Some(Command::SubtitleNext) => Some(1),
+                Some(Command::SubtitlePrev) => Some(-1),
+                _ => None,
+            },
             _ => None,
         })
         .sum()

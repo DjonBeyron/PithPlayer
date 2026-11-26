@@ -286,7 +286,7 @@ fn show_empty(ui: &mut egui::Ui) {
 /// Кнопки запуска нарезки и ход выполнения.
 fn apply(app: &mut PithApp, actions: PanelActions) {
     if let Some(time) = actions.jump_to {
-        app.seek_absolute(time);
+        app.jump_to_bookmark(time);
     }
     if let Some(time_ms) = actions.remove {
         app.toggle_removal(time_ms);

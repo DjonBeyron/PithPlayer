@@ -1,4 +1,4 @@
-# Pith Player 5.2.0
+# Pith Player 5.2.1
 
 A Windows video player for people who cut clips out of video. Watch, mark the
 moments with `T`, press one button — every mark becomes its own video file, in
@@ -8,15 +8,27 @@ seconds, without re-encoding and without losing quality.
 
 | File | What it is |
 |---|---|
-| `PithPlayer-5.2.0-setup.exe` | Installer. Offers to download FFmpeg, so cutting works out of the box. |
-| `PithPlayer-5.2.0-portable.zip` | Unzip anywhere and run `pith-player.exe`. |
+| `PithPlayer-5.2.1-setup.exe` | Installer. Offers to download FFmpeg, so cutting works out of the box. |
+| `PithPlayer-5.2.1-portable.zip` | Unzip anywhere and run `pith-player.exe`. |
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 
 The portable build needs `ffmpeg.exe` and `ffprobe.exe` next to the player (or
 in `PATH`) for cutting; playback works without them.
 
-## What is new in 5.2.0
+## What is new in 5.2.1
+
+- **Jump between subtitle lines**: `Shift+Alt+Left / Right` goes to the start of the
+  previous / next line (works with a held key; rebind it in Keyboard shortcuts).
+- **Jump to a bookmark from the list lands earlier**: by default 3 seconds before
+  the mark (Fragment settings → *Jump to a bookmark*, any number of seconds).
+  Only for viewing: the mark and the cutting stay where they are.
+- **Several actors on one bookmark**: the **+** button in the rename window adds
+  another field; in the cast window a *+ add to those already set* switch (or
+  holding Shift) adds instead of replacing. In the database they are written as
+  `actor1 || actor2`.
+
+## Before in 5.2.0
 
 - **Export goes only to the GitHub database (CodeEditVideo).** Notion is gone.
   The line, the film and the actor are written natively; the export warns if

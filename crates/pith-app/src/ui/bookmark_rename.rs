@@ -65,6 +65,7 @@ fn show_body(app: &mut PithApp, ui: &mut egui::Ui) -> (bool, bool) {
     let mut autopaste = app.settings().rename_autopaste;
     let mut apply = false;
     let mut cancel = false;
+    let mut add_actor = false;
 
     {
         let Some(fields) = app.bookmark_rename_mut() else {
@@ -72,7 +73,6 @@ fn show_body(app: &mut PithApp, ui: &mut egui::Ui) -> (bool, bool) {
         };
 
         let name_id = egui::Id::new("bookmark_name_field");
-        let actor_id = egui::Id::new("bookmark_actor_field");
 
         let name = ui.add(
             egui::TextEdit::singleline(&mut fields.name)
@@ -81,34 +81,59 @@ fn show_body(app: &mut PithApp, ui: &mut egui::Ui) -> (bool, bool) {
                 .hint_text(tr!("Реплика из фильма", "A line from the film")),
         );
 
-        // Актёр отдельным полем: в списке отрезков его не видно, а имя
+        // Актёры отдельными полями: в списке отрезков их не видно, а имя
         // закладки идёт в имя вырезанного файла — мешать их нельзя.
+        // Несколько актёров уйдут в базу как «актёр1 || актёр2».
         ui.add_space(8.0);
         ui.label(
-            egui::RichText::new(tr!("Актёр", "Actor"))
+            egui::RichText::new(tr!("Актёры", "Actors"))
                 .color(theme::TEXT_SECONDARY)
                 .small(),
         );
-        let actor = ui.add(
-            egui::TextEdit::singleline(&mut fields.actor)
-                .id(actor_id)
-                .desired_width(f32::INFINITY)
-                .hint_text(tr!("Имя (роль)", "Name (role)")),
-        );
+
+        let last = fields.actors.len().saturating_sub(1);
+        let mut actor_responses = Vec::new();
+
+        for (index, actor) in fields.actors.iter_mut().enumerate() {
+            let id = egui::Id::new(("bookmark_actor_field", index));
+            let response = ui.add(
+                egui::TextEdit::singleline(actor)
+                    .id(id)
+                    .desired_width(f32::INFINITY)
+                    .hint_text(tr!("Имя (роль)", "Name (role)")),
+            );
+            actor_responses.push((id, response));
+        }
+
+        if ui
+            .small_button("+")
+            .on_hover_text(tr!("Добавить ещё одного актёра", "Add another actor"))
+            .clicked()
+        {
+            add_actor = true;
+        }
 
         // Фокус при открытии: пустое название — ему, можно печатать сразу;
-        // заполненное — актёру, с курсором в конце.
-        if fields.focus_pending {
-            fields.focus_pending = false;
+        // заполненное — последнему полю актёра, с курсором в конце.
+        // Новое поле от «+» получает фокус сразу.
+        if let Some((id, response)) = actor_responses.get(last) {
+            let text = fields.actors.get(last).cloned().unwrap_or_default();
 
-            if fields.focus_actor {
-                actor.request_focus();
-                put_cursor_at_end(ui.ctx(), actor_id, &fields.actor);
-            } else {
-                name.request_focus();
-                put_cursor_at_end(ui.ctx(), name_id, &fields.name);
+            if fields.focus_new_actor || (fields.focus_pending && fields.focus_actor) {
+                response.request_focus();
+                put_cursor_at_end(ui.ctx(), *id, &text);
             }
         }
+        if fields.focus_pending && !fields.focus_actor {
+            name.request_focus();
+            put_cursor_at_end(ui.ctx(), name_id, &fields.name);
+        }
+        fields.focus_pending = false;
+        fields.focus_new_actor = false;
+    }
+
+    if add_actor {
+        app.add_rename_actor();
     }
 
     ui.add_space(8.0);

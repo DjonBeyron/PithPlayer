@@ -5,6 +5,7 @@
 
 mod actor_rename;
 mod actors;
+mod actors_fetch;
 mod audio;
 mod bookmark_removal;
 mod bookmark_rename;

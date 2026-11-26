@@ -2167,7 +2167,7 @@ dependencies = [
 
 [[package]]
 name = "pith-app"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -2198,7 +2198,7 @@ dependencies = [
 
 [[package]]
 name = "pith-cev"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "base64 0.22.1",
  "serde_json",
@@ -2209,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "pith-deepl"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "serde_json",
  "thiserror 2.0.19",
@@ -2219,7 +2219,7 @@ dependencies = [
 
 [[package]]
 name = "pith-dict"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "thiserror 2.0.19",
  "tracing",
@@ -2228,7 +2228,7 @@ dependencies = [
 
 [[package]]
 name = "pith-fragments"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "tempfile",
  "thiserror 2.0.19",
@@ -2237,7 +2237,7 @@ dependencies = [
 
 [[package]]
 name = "pith-mpv"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "libmpv2",
  "serde",
@@ -2248,7 +2248,7 @@ dependencies = [
 
 [[package]]
 name = "pith-ocr"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "image",
  "ocrs",
@@ -2260,7 +2260,7 @@ dependencies = [
 
 [[package]]
 name = "pith-store"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2271,7 +2271,7 @@ dependencies = [
 
 [[package]]
 name = "pith-subs"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "thiserror 2.0.19",
  "tracing",
@@ -2279,7 +2279,7 @@ dependencies = [
 
 [[package]]
 name = "pith-tmdb"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2290,7 +2290,7 @@ dependencies = [
 
 [[package]]
 name = "pith-update"
-version = "5.2.0"
+version = "5.2.1"
 dependencies = [
  "serde",
  "serde_json",

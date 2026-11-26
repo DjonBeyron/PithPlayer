@@ -6,7 +6,7 @@
 
 use std::sync::mpsc::{Receiver, channel};
 
-use pith_store::{CastMember, VideoCast};
+use pith_store::VideoCast;
 use pith_tmdb::Tmdb;
 
 use super::PithApp;
@@ -56,6 +56,8 @@ pub struct ActorsState {
     pub key_input: String,
     /// Фотография, раскрытая крупно.
     pub preview: Option<PhotoPreview>,
+    /// Режим «+»: выбранный актёр добавляется к закладке, а не заменяет прежних.
+    pub add_mode: bool,
     /// Форма ручного режима.
     pub manual: super::manual_cast::ManualForm,
     /// Место окну уже назначено.
@@ -78,6 +80,7 @@ impl ActorsState {
             key_input: String::new(),
             preview: None,
             manual: Default::default(),
+            add_mode: false,
             placed: false,
             pending: None,
         }
@@ -154,6 +157,11 @@ impl PithApp {
         tracing::info!("ключ доступа к базе фильмов сохранён");
     }
 
+    /// Включает и выключает режим «+».
+    pub fn set_actors_add_mode(&mut self, on: bool) {
+        self.actors.add_mode = on;
+    }
+
     /// Поле ввода ключа — правится прямо в окне.
     pub fn actors_key_input(&mut self) -> &mut String {
         &mut self.actors.key_input
@@ -208,7 +216,7 @@ impl PithApp {
         let ctx = ctx.clone();
 
         std::thread::spawn(move || {
-            let _ = sender.send(fetch(&tmdb, &query, &file_name));
+            let _ = sender.send(super::actors_fetch::fetch(&tmdb, &query, &file_name));
             ctx.request_repaint();
         });
     }
@@ -257,7 +265,7 @@ impl PithApp {
     /// Ближайшей, а не только той, в чей отрезок попал курсор: промахнуться
     /// мимо отрезка легко, а намерение всегда одно — подписать соседнюю
     /// метку. Окно потом говорит, какой именно.
-    pub fn assign_actor(&mut self, actor_label: &str) {
+    pub fn assign_actor(&mut self, actor_label: &str, append: bool) {
         let Some(time_ms) = self.current_time_ms() else {
             return;
         };
@@ -276,7 +284,15 @@ impl PithApp {
             return;
         };
 
-        list.set_actor(target.time_ms, Some(actor_label.to_string()));
+        // Режим «+»: актёр добавляется к уже записанным, а не заменяет их.
+        let value = if append {
+            let existing = target.actor.as_deref().unwrap_or_default();
+            pith_store::append_actor(existing, actor_label)
+        } else {
+            actor_label.to_string()
+        };
+
+        list.set_actor(target.time_ms, Some(value));
 
         // Номер по порядку — тот же, что уйдёт заголовком строки в Notion:
         // по нему закладку и находят в списке.
@@ -314,77 +330,4 @@ impl PithApp {
 
         Some((engine.state().position * 1000.0) as i64)
     }
-}
-
-/// Спрашивает базу. Выполняется в отдельном потоке.
-///
-/// Ошибку возвращаем строкой: окно показывает её словами, а разбирать
-/// причину по коду ему незачем.
-fn fetch(tmdb: &Tmdb, query: &pith_tmdb::Query, file_name: &str) -> Result<VideoCast, String> {
-    let title = tmdb.find(query).map_err(|e| e.to_string())?;
-    let mut members = tmdb.cast(&title).map_err(|e| e.to_string())?;
-
-    add_russian_names(&mut members);
-
-    Ok(VideoCast {
-        video_file_name: file_name.to_string(),
-        title: title.name,
-        year: title.year,
-        manual: false,
-        members: members
-            .into_iter()
-            .map(|a| CastMember {
-                id: a.id,
-                name: a.name,
-                role: a.role,
-                photo: a.photo,
-            })
-            .collect(),
-    })
-}
-
-/// Добирает русские имена тем, кому база их не дала.
-///
-/// База переводит имена только тех, о ком по-русски писали: на «Меню» это
-/// 17 человек из 34. Недостающих спрашиваем у Wikidata — одним запросом
-/// на всех, по номерам TMDB, около секунды.
-///
-/// Не ответила или не знает — беды нет: имя останется латиницей, и его
-/// можно поправить руками в окне актёров. Замер: на «Меню» Wikidata дала
-/// три имени из семнадцати, на свежей картине — ни одного.
-fn add_russian_names(members: &mut [pith_tmdb::Actor]) {
-    let ids: Vec<i64> = members
-        .iter()
-        .filter(|actor| !pith_tmdb::cyrillic(&actor.name))
-        .map(|actor| actor.id)
-        .collect();
-
-    if ids.is_empty() {
-        return;
-    }
-
-    let found = match pith_tmdb::russian_names(&ids) {
-        Ok(found) => found,
-        Err(e) => {
-            tracing::debug!(error = %e, "Wikidata о русских именах не ответила");
-            return;
-        }
-    };
-
-    if found.is_empty() {
-        tracing::debug!(спрошено = ids.len(), "русских имён у Wikidata не нашлось");
-        return;
-    }
-
-    for actor in members.iter_mut() {
-        if let Some(russian) = found.get(&actor.id) {
-            actor.name = russian.clone();
-        }
-    }
-
-    tracing::info!(
-        добрано = found.len(),
-        спрошено = ids.len(),
-        "русские имена из Wikidata"
-    );
 }

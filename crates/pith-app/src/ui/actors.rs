@@ -9,6 +9,7 @@ use crate::app::{CastStatus, PhotoSize, PithApp};
 use crate::theme;
 use crate::tr;
 use crate::ui::actor_rename;
+use crate::ui::actors_key::{show_add_mode, show_key_request};
 use crate::ui::actors_manual;
 use crate::ui::{actor_photo, panel_head};
 
@@ -33,9 +34,6 @@ const PHOTO_MAX: f32 = 132.0;
 
 /// Отступ фотографии от краёв строки.
 const PHOTO_MARGIN: f32 = 4.0;
-
-/// Где взять ключ доступа к базе.
-const KEY_URL: &str = "https://www.themoviedb.org/settings/api";
 
 pub fn show(app: &mut PithApp, ctx: &egui::Context) {
     if !app.actors_open() {
@@ -86,6 +84,7 @@ pub fn show(app: &mut PithApp, ctx: &egui::Context) {
 fn show_body(app: &mut PithApp, ui: &mut egui::Ui) {
     panel_head::style_boxes(ui);
     actors_manual::show_mode_switch(app, ui);
+    show_add_mode(app, ui);
 
     // Ручной режим: без базы фильмов и ключа — вписываем людей сами.
     if app.manual_mode() {
@@ -104,64 +103,6 @@ fn show_body(app: &mut PithApp, ui: &mut egui::Ui) {
     show_status(app, ui);
     show_cast(app, ui);
     show_attribution(ui);
-}
-
-/// Просьба ключа — вместо всего остального, пока его нет.
-fn show_key_request(app: &mut PithApp, ui: &mut egui::Ui) {
-    ui.label(
-        egui::RichText::new(tr!(
-            "Нужен ключ доступа к базе фильмов",
-            "A movie database key is needed"
-        ))
-        .color(theme::TEXT_PRIMARY)
-        .size(15.0)
-        .strong(),
-    );
-
-    ui.add_space(6.0);
-    ui.add(
-        egui::Label::new(
-            egui::RichText::new(tr!(
-                "Ключ бесплатный и выдаётся сразу после регистрации. \
-                 Нужен короткий «API Key (v3 auth)», а не длинный токен.",
-                "The key is free and issued right after signing up. \
-                 You need the short «API Key (v3 auth)», not the long token."
-            ))
-            .color(theme::PANEL_MUTED)
-            .size(12.0),
-        )
-        .wrap(),
-    );
-
-    ui.add_space(6.0);
-    ui.hyperlink_to(egui::RichText::new(KEY_URL).size(12.0), KEY_URL);
-
-    ui.add_space(10.0);
-
-    let response = ui.add(
-        egui::TextEdit::singleline(app.actors_key_input())
-            .hint_text(tr!("Вставьте ключ сюда", "Paste the key here"))
-            .desired_width(f32::INFINITY),
-    );
-
-    let entered = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-
-    ui.add_space(8.0);
-
-    if ui.button(tr!("Сохранить ключ", "Save the key")).clicked() || entered {
-        app.save_tmdb_key();
-    }
-
-    ui.add_space(14.0);
-    if ui
-        .button(tr!(
-            "Без ключа — вписывать вручную",
-            "No key — enter the cast by hand"
-        ))
-        .clicked()
-    {
-        app.set_manual_mode(true);
-    }
 }
 
 /// Строка с найденной картиной и кнопкой запроса состава.
@@ -255,7 +196,9 @@ fn show_cast(app: &mut PithApp, ui: &mut egui::Ui) {
         });
 
     if let Some(label) = chosen {
-        app.assign_actor(&label);
+        // Режим «+» или зажатый Shift: добавить актёра к уже записанным.
+        let append = app.actors_state().add_mode || ui.input(|i| i.modifiers.shift);
+        app.assign_actor(&label, append);
     }
 }
 

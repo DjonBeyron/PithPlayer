@@ -272,5 +272,7 @@ fn title(command: Command) -> &'static str {
         Command::ToggleSubtitles => tr!("Показать субтитры", "Show subtitles"),
         Command::OpenSearch => tr!("Поиск по субтитрам", "Search subtitles"),
         Command::ToggleActors => tr!("Окно актёров", "Actors window"),
+        Command::SubtitlePrev => tr!("К предыдущей реплике", "To the previous line"),
+        Command::SubtitleNext => tr!("К следующей реплике", "To the next line"),
     }
 }

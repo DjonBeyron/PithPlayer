@@ -16,6 +16,7 @@ pub struct FragmentSettingsDialog {
     pub output_dir: Option<PathBuf>,
     pub duration_sec: u32,
     pub buffer_sec: u32,
+    pub preview_offset_sec: u32,
     pub reencode: bool,
     pub audio_aac: bool,
 }
@@ -38,6 +39,7 @@ impl PithApp {
             output_dir: fragments.output_dir.clone(),
             duration_sec: fragments.duration_sec,
             buffer_sec: fragments.buffer_sec,
+            preview_offset_sec: fragments.preview_offset_sec,
             reencode: fragments.reencode,
             audio_aac: fragments.audio_aac,
         });
@@ -59,6 +61,7 @@ impl PithApp {
         fragments.output_dir = dialog.output_dir;
         fragments.duration_sec = duration_sec;
         fragments.buffer_sec = dialog.buffer_sec;
+        fragments.preview_offset_sec = dialog.preview_offset_sec;
         fragments.reencode = dialog.reencode;
         fragments.audio_aac = dialog.audio_aac;
 

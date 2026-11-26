@@ -234,6 +234,16 @@ impl Engine {
             .map_err(|e| MpvError::command("seek", e))
     }
 
+    /// К началу предыдущей (`-1`) или следующей (`1`) реплики субтитров.
+    ///
+    /// Работает по выбранной дорожке субтитров, даже когда их показ выключен:
+    /// плеер рисует реплики сам, а дорожка у mpv остаётся.
+    pub fn seek_subtitle(&mut self, direction: i32) -> Result<()> {
+        self.mpv
+            .command("sub-seek", &[&direction.signum().to_string()])
+            .map_err(|e| MpvError::command("sub-seek", e))
+    }
+
     /// Перемотка относительно текущей позиции.
     pub fn seek_relative(&mut self, delta_seconds: f64) -> Result<()> {
         tracing::debug!(delta_seconds, "перемотка относительно текущей");

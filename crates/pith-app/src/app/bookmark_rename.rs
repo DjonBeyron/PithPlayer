@@ -11,8 +11,11 @@ pub struct BookmarkRename {
     /// Какую закладку правим — время метки.
     pub time_ms: i64,
     pub name: String,
-    /// Кто в кадре. В списке отрезков не показывается — виден только здесь.
-    pub actor: String,
+    /// Кто в кадре: по полю на актёра. В списке отрезков не показываются —
+    /// видны только здесь. Всегда есть хотя бы одно поле.
+    pub actors: Vec<String>,
+    /// Только что добавили поле кнопкой «+» — ему нужен фокус.
+    pub focus_new_actor: bool,
     /// Полю ещё нужно отдать фокус.
     pub focus_pending: bool,
     /// Какому полю отдать фокус: пустое название — ему, заполненное —
@@ -52,10 +55,8 @@ impl PithApp {
         self.bookmark_rename = Some(BookmarkRename {
             time_ms,
             name,
-            actor: current
-                .as_ref()
-                .and_then(|b| b.actor.clone())
-                .unwrap_or_default(),
+            actors: actor_fields(current.as_ref().and_then(|b| b.actor.as_deref())),
+            focus_new_actor: false,
             focus_pending: true,
             focus_actor,
         });
@@ -96,6 +97,14 @@ impl PithApp {
         }
     }
 
+    /// Кнопка «+»: ещё одно поле для актёра.
+    pub fn add_rename_actor(&mut self) {
+        if let Some(fields) = self.bookmark_rename.as_mut() {
+            fields.actors.push(String::new());
+            fields.focus_new_actor = true;
+        }
+    }
+
     pub fn close_bookmark_rename(&mut self) {
         self.bookmark_rename = None;
         // Спрятанное окно система уничтожает: следующее ставим на место заново.
@@ -114,7 +123,8 @@ impl PithApp {
         };
 
         let name = dialog.name.trim().to_string();
-        let actor = dialog.actor.trim().to_string();
+        // Несколько актёров уходят одной строкой через « || ».
+        let actor = pith_store::join_actors(&dialog.actors);
         let Some(video) = self.current_bookmarks_mut() else {
             return;
         };
@@ -139,6 +149,17 @@ impl PithApp {
         self.save_settings();
         self.show_notice(crate::tr!("Закладка переименована", "Bookmark renamed"));
     }
+}
+
+/// Поля актёров для диалога: по одному на актёра, а пустому — одно пустое.
+fn actor_fields(actor: Option<&str>) -> Vec<String> {
+    let mut fields = pith_store::split_actors(actor.unwrap_or_default());
+
+    if fields.is_empty() {
+        fields.push(String::new());
+    }
+
+    fields
 }
 
 /// Текст из буфера обмена одной строкой: переводы строк — пробелами,
