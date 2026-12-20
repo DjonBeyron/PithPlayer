@@ -6,6 +6,7 @@
 use crate::app::PithApp;
 use crate::theme;
 use crate::tr;
+use crate::ui::db_status;
 use crate::ui::{bookmarks_actions, bookmarks_row, panel_head, panel_resize};
 
 /// Отступ содержимого от краёв панели.
@@ -27,6 +28,9 @@ const MIN_LIST_HEIGHT: f32 = 90.0;
 /// Отступ между списком и кнопками нарезки.
 const HEAD_GAP: f32 = 14.0;
 
+/// Высота строки «выделить все» над списком.
+const SELECT_BAR: f32 = 26.0;
+
 /// Отступ вокруг строки кнопок.
 pub(super) const BUTTON_GAP: f32 = 6.0;
 
@@ -45,6 +49,10 @@ pub(super) struct PanelActions {
     pub(super) move_to: Option<(i64, String)>,
     /// Какую закладку переименовать.
     pub(super) rename: Option<i64>,
+    /// Поставить или снять отметку выделения у закладки.
+    pub(super) toggle_select: Option<i64>,
+    /// Выделить все закладки списка (или снять выделение).
+    pub(super) select_all: bool,
     /// Спросить подтверждение на очистку списка.
     pub(super) clear: bool,
     pub(super) extract_active: bool,
@@ -210,15 +218,24 @@ fn show_body(app: &mut PithApp, ui: &mut egui::Ui, actions: &mut PanelActions) {
     // и искать их в конце списка на полсотни закладок неудобно. Место под
     // них отмеряется от низа, а список забирает всё, что выше.
     let panel = ui.max_rect();
-    let reserved = actions_height(app);
+    let reserved = actions_height(app) + db_status::HEIGHT;
     let buttons_top = panel.bottom() - reserved;
 
     let list_height = (buttons_top - ui.cursor().top() - HEAD_GAP).max(MIN_LIST_HEIGHT);
     show_list(app, ui, list_height, actions);
 
-    let buttons = egui::Rect::from_min_max(egui::pos2(panel.left(), buttons_top), panel.max);
+    let status_top = panel.bottom() - db_status::HEIGHT;
+    let buttons = egui::Rect::from_min_max(
+        egui::pos2(panel.left(), buttons_top),
+        egui::pos2(panel.right(), status_top),
+    );
     let mut bottom = ui.new_child(egui::UiBuilder::new().max_rect(buttons));
     bookmarks_actions::show(app, &mut bottom, actions);
+
+    // Строка «база подключена» — самая нижняя.
+    let status = egui::Rect::from_min_max(egui::pos2(panel.left(), status_top), panel.max);
+    let mut footer = ui.new_child(egui::UiBuilder::new().max_rect(status));
+    db_status::show(app, &mut footer);
 }
 
 /// Сколько высоты занимают кнопки под списком.
@@ -262,19 +279,45 @@ fn show_list(app: &PithApp, ui: &mut egui::Ui, height: f32, actions: &mut PanelA
 
     let can_extract = app.can_extract();
 
+    // Верхняя строка списка: выделить всё и сколько выбрано.
+    let selected = app.selection_count();
+    ui.horizontal(|ui| {
+        let all = selected == list.bookmarks.len();
+        let label = if all {
+            tr!("Снять выделение", "Clear selection")
+        } else {
+            tr!("Выделить все", "Select all")
+        };
+
+        if ui.small_button(label).clicked() {
+            actions.select_all = true;
+        }
+
+        if selected > 0 {
+            ui.label(
+                egui::RichText::new(tr!(
+                    format!("выбрано: {selected}"),
+                    format!("selected: {selected}")
+                ))
+                .color(theme::PANEL_ACCENT)
+                .small(),
+            );
+        }
+    });
+
+    let height = (height - SELECT_BAR).max(0.0);
+
     egui::ScrollArea::vertical()
         .max_height(height)
         .show(ui, |ui| {
             for bookmark in &list.bookmarks {
-                bookmarks_row::show(
-                    ui,
-                    bookmark,
-                    &others,
+                let state = bookmarks_row::RowState {
                     can_extract,
-                    app.removal_left(bookmark.time_ms),
-                    app.ocr_progress(bookmark.time_ms),
-                    actions,
-                );
+                    removal_left: app.removal_left(bookmark.time_ms),
+                    ocr: app.ocr_progress(bookmark.time_ms),
+                    selected: app.is_selected(bookmark.time_ms),
+                };
+                bookmarks_row::show(ui, bookmark, &others, &state, actions);
             }
         });
 }
@@ -293,6 +336,12 @@ fn apply(app: &mut PithApp, actions: PanelActions) {
     }
     if let Some((time_ms, target)) = actions.move_to {
         app.move_bookmark_to_list(time_ms, &target);
+    }
+    if let Some(time_ms) = actions.toggle_select {
+        app.toggle_selected(time_ms);
+    }
+    if actions.select_all {
+        app.toggle_select_all();
     }
     if let Some(time_ms) = actions.rename {
         app.open_bookmark_rename(time_ms);

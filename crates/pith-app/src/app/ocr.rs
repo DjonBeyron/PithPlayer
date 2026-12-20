@@ -298,6 +298,7 @@ impl PithApp {
         bookmark.name = Some(text.clone());
         self.bookmarks.save();
         self.warm_words(&text);
+        self.queue_translation(key.video.clone(), key.list.clone(), key.time_ms, &text);
         self.show_notice(&crate::tr!(
             format!("Распознано: {text}"),
             format!("Recognized: {text}")

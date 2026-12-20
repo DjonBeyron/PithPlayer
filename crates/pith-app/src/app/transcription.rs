@@ -230,6 +230,7 @@ mod tests {
 
     fn строка(text: &str) -> Row {
         Row {
+            rus: None,
             number: 1,
             text: text.into(),
             actor: None,

@@ -131,6 +131,7 @@ pub fn migrate_bookmarks(
                 name: b.custom_name.filter(|n| !n.trim().is_empty()),
                 // В версии 4 актёров не было.
                 actor: None,
+                rus: None,
             })
             .collect();
 

@@ -85,6 +85,7 @@ impl PithApp {
                     .actor
                     .as_deref()
                     .map(|a| pith_store::join_actors(&pith_store::split_actors(a))),
+                rus: bookmark.rus.clone(),
                 // Транскрипцию добывает поток выгрузки: сеть, и медленная.
                 sounds: Vec::new(),
             })

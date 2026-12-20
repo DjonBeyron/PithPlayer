@@ -35,6 +35,10 @@ pub struct TimeBookmark {
     /// вырезанного файла. Старые закладки поля не имеют, и это не ошибка.
     #[serde(default)]
     pub actor: Option<String>,
+    /// Русский перевод реплики: подхватывается автоматически при добавлении
+    /// закладки (DeepL) и уходит в базу в поле `rus`. Правится в диалоге.
+    #[serde(default)]
+    pub rus: Option<String>,
 }
 
 impl TimeBookmark {
@@ -87,6 +91,7 @@ impl BookmarkList {
             time_ms,
             name,
             actor: None,
+            rus: None,
         });
         self.bookmarks.sort_by_key(|b| b.time_ms);
         true
@@ -99,6 +104,16 @@ impl BookmarkList {
         };
 
         bookmark.actor = actor;
+        true
+    }
+
+    /// Записывает русский перевод закладке. Возвращает `false`, если метки нет.
+    pub fn set_rus(&mut self, time_ms: i64, rus: Option<String>) -> bool {
+        let Some(bookmark) = self.bookmarks.iter_mut().find(|b| b.time_ms == time_ms) else {
+            return false;
+        };
+
+        bookmark.rus = rus;
         true
     }
 
@@ -221,6 +236,7 @@ mod tests {
             time_ms: 20_000,
             name: None,
             actor: None,
+            rus: None,
         });
 
         let времена: Vec<_> = list.bookmarks.iter().map(|b| b.time_ms).collect();
@@ -233,11 +249,13 @@ mod tests {
             time_ms: 372_398,
             name: Some("Реплика".into()),
             actor: None,
+            rus: None,
         };
         let plain = TimeBookmark {
             time_ms: 372_398,
             name: None,
             actor: None,
+            rus: None,
         };
 
         assert_eq!(named.label(), "Реплика");

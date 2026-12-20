@@ -60,8 +60,9 @@ impl eframe::App for PithApp {
         // Обновление: тихий вопрос при запуске и ответы, пришедшие из сети.
         self.check_update_quietly(ui.ctx());
         self.poll_update(ui.ctx());
-        self.poll_deepl();
+        self.poll_deepl(ui.ctx());
         self.poll_ocr(ui.ctx());
+        self.poll_db(ui.ctx());
         self.process_removals(ui.ctx());
         self.expire_resume_offer();
         self.ensure_window_on_screen(ui.ctx());
@@ -165,6 +166,8 @@ impl PithApp {
         ui::show_list_dialog(self, ctx);
         ui::show_bookmark_rename(self, ctx);
         ui::show_ocr_zone(self, ctx);
+        ui::show_done_popups(self, ctx);
+        ui::show_close_guard(self, ctx);
         ui::show_clear_list_prompt(self, ctx);
         ui::show_fragment_settings(self, ctx);
         ui::show_file_types_prompt(self, ctx);

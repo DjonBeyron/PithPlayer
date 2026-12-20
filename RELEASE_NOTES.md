@@ -1,4 +1,4 @@
-# Pith Player 5.2.1
+# Pith Player 5.3.0
 
 A Windows video player for people who cut clips out of video. Watch, mark the
 moments with `T`, press one button — every mark becomes its own video file, in
@@ -8,15 +8,30 @@ seconds, without re-encoding and without losing quality.
 
 | File | What it is |
 |---|---|
-| `PithPlayer-5.2.1-setup.exe` | Installer. Offers to download FFmpeg, so cutting works out of the box. |
-| `PithPlayer-5.2.1-portable.zip` | Unzip anywhere and run `pith-player.exe`. |
+| `PithPlayer-5.3.0-setup.exe` | Installer. Offers to download FFmpeg, so cutting works out of the box. |
+| `PithPlayer-5.3.0-portable.zip` | Unzip anywhere and run `pith-player.exe`. |
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 
 The portable build needs `ffmpeg.exe` and `ffprobe.exe` next to the player (or
 in `PATH`) for cutting; playback works without them.
 
-## What is new in 5.2.1
+## What is new in 5.3.0
+
+- **Russian translation is picked up automatically** when a bookmark is added
+  (DeepL), shown and editable in the rename window, and sent to the database in
+  the `rus` field (the record name becomes «english - russian», like in
+  CodeEditVideo). Bookmarks without a translation get one at export time.
+- **Select several bookmarks** (checkboxes + *Select all*) and give them an
+  actor in one click from the cast window.
+- **The player cannot be closed while cutting or sending to the database**:
+  a warning explains why (with an explicit *Close anyway*).
+- **Success windows** after sending to the database and after cutting: they do
+  not block anything and close together with the player.
+- **Database status line** at the bottom of the bookmarks panel: connected /
+  no token / unavailable; click to re-check.
+
+## Before in 5.2.1
 
 - **Jump between subtitle lines**: `Shift+Alt+Left / Right` goes to the start of the
   previous / next line (works with a held key; rebind it in Keyboard shortcuts).

@@ -57,6 +57,17 @@ impl PithApp {
             return true;
         }
 
+        // Идёт нарезка или выгрузка: закрытие запрещено, пока человек не
+        // подтвердит его явно в предупреждении.
+        if !self.force_closing
+            && let Some(work) = self.busy_work()
+        {
+            tracing::info!(работа = work, "закрытие отменено: идёт работа");
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.close_warning = Some(work);
+            return true;
+        }
+
         tracing::debug!("запрос на закрытие окна, освобождаю движок");
         ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         self.remember_window_geometry();
@@ -64,6 +75,34 @@ impl PithApp {
         self.shutdown_engine();
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         true
+    }
+
+    /// Чем плеер занят так, что закрывать его нельзя: нарезка или выгрузка в базу.
+    pub fn busy_work(&self) -> Option<&'static str> {
+        if self.extraction_progress().is_some() {
+            return Some(crate::tr!("нарезка фрагментов", "cutting fragments"));
+        }
+
+        self.export
+            .as_ref()
+            .is_some_and(|dialog| dialog.is_working())
+            .then_some(crate::tr!("отправка в базу", "sending to the database"))
+    }
+
+    /// Работа, из-за которой закрытие отменили, — для предупреждения.
+    pub fn close_warning(&self) -> Option<&'static str> {
+        self.close_warning
+    }
+
+    pub fn dismiss_close_warning(&mut self) {
+        self.close_warning = None;
+    }
+
+    /// Закрыть, несмотря на работу: человек подтвердил.
+    pub fn force_close(&mut self, ctx: &egui::Context) {
+        self.close_warning = None;
+        self.force_closing = true;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 
     /// Убирает файл с номером порта.

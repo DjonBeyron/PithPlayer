@@ -9,8 +9,8 @@ use pith_store::{DataPaths, Settings, WatchPositions};
 use crate::bench::Metrics;
 
 use super::{
-    ActorsState, DeeplState, IntegrationsState, OcrState, PithApp, SubtitleText, crop, extraction,
-    import_v4, photos, preview, search, subtitles,
+    ActorsState, DbState, DeeplState, IntegrationsState, OcrState, PithApp, SubtitleText, crop,
+    extraction, import_v4, photos, preview, search, subtitles,
 };
 
 impl PithApp {
@@ -110,6 +110,12 @@ impl PithApp {
             update_checked: false,
             decoder_info: String::new(),
             deepl: DeeplState::new(deepl_settings),
+            db: DbState::default(),
+            done_popups: Vec::new(),
+            popup_seq: 0,
+            close_warning: None,
+            force_closing: false,
+            selection: Default::default(),
             ocr: OcrState::new(ocr_settings),
             export: None,
             settings,

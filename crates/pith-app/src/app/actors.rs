@@ -260,13 +260,16 @@ impl PithApp {
             .and_then(|name| self.cast_store.for_video(&name).cloned());
     }
 
-    /// Записывает актёра ближайшей к текущему месту закладке.
+    /// Записывает актёра закладкам: выделенным, а если выделения нет —
+    /// ближайшей к текущему месту.
     ///
     /// Ближайшей, а не только той, в чей отрезок попал курсор: промахнуться
     /// мимо отрезка легко, а намерение всегда одно — подписать соседнюю
-    /// метку. Окно потом говорит, какой именно.
+    /// метку. С `append` актёр добавляется к уже записанным («а || б»).
     pub fn assign_actor(&mut self, actor_label: &str, append: bool) {
-        let Some(time_ms) = self.current_time_ms() else {
+        let selected = self.selected_times();
+
+        let Some(position_ms) = self.current_time_ms() else {
             return;
         };
 
@@ -278,50 +281,65 @@ impl PithApp {
             return;
         };
 
-        let Some(target) = list.nearest(time_ms).cloned() else {
-            self.actors.status =
-                CastStatus::Failed(crate::tr!("Нет ни одной закладки", "No bookmarks yet").into());
-            return;
-        };
-
-        // Режим «+»: актёр добавляется к уже записанным, а не заменяет их.
-        let value = if append {
-            let existing = target.actor.as_deref().unwrap_or_default();
-            pith_store::append_actor(existing, actor_label)
+        let targets: Vec<i64> = if selected.is_empty() {
+            match list.nearest(position_ms) {
+                Some(target) => vec![target.time_ms],
+                None => {
+                    self.actors.status = CastStatus::Failed(
+                        crate::tr!("Нет ни одной закладки", "No bookmarks yet").into(),
+                    );
+                    return;
+                }
+            }
         } else {
-            actor_label.to_string()
+            selected
         };
 
-        list.set_actor(target.time_ms, Some(value));
+        let mut last_label = String::new();
+        let mut last_number = 0;
 
-        // Номер по порядку — тот же, что уйдёт номером записи в базе:
-        // по нему закладку и находят в списке.
-        let number = list
-            .bookmarks
-            .iter()
-            .position(|b| b.time_ms == target.time_ms)
-            .map_or(0, |index| index + 1);
+        for &time_ms in &targets {
+            let existing = list
+                .bookmarks
+                .iter()
+                .find(|b| b.time_ms == time_ms)
+                .and_then(|b| b.actor.clone())
+                .unwrap_or_default();
+
+            // Режим «+»: актёр добавляется к уже записанным, а не заменяет их.
+            let value = if append {
+                pith_store::append_actor(&existing, actor_label)
+            } else {
+                actor_label.to_string()
+            };
+
+            list.set_actor(time_ms, Some(value));
+
+            if let Some(index) = list.bookmarks.iter().position(|b| b.time_ms == time_ms) {
+                last_number = index + 1;
+                last_label = list.bookmarks[index].label();
+            }
+        }
 
         self.bookmarks.save();
 
-        // Подтверждение — тем же всплывающим уведомлением поверх кадра,
-        // каким плеер отвечает на добавление закладки. Строкой в окне
-        // актёров оно было не к месту: смотрят в этот миг на кадр, а окно
-        // может стоять и на другом экране.
-        let bookmark = target.label();
-        self.show_notice(&crate::tr!(
-            format!("{actor_label} — закладке {number}: {bookmark}"),
-            format!("{actor_label} — to bookmark {number}: {bookmark}")
-        ));
+        // Подтверждение — тем же всплывающим уведомлением поверх кадра.
+        let count = targets.len();
+        self.show_notice(&if count == 1 {
+            crate::tr!(
+                format!("{actor_label} — закладке {last_number}: {last_label}"),
+                format!("{actor_label} — to bookmark {last_number}: {last_label}")
+            )
+        } else {
+            crate::tr!(
+                format!("{actor_label} — закладкам: {count}"),
+                format!("{actor_label} — to {count} bookmarks")
+            )
+        });
 
         self.actors.status = CastStatus::Idle;
 
-        tracing::info!(
-            закладка = target.time_ms,
-            номер = number,
-            актёр = actor_label,
-            "актёр записан закладке"
-        );
+        tracing::info!(закладок = count, актёр = actor_label, "актёр записан");
     }
 
     /// Текущее место в миллисекундах.

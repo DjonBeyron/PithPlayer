@@ -105,6 +105,8 @@ impl PithApp {
             // уже будут в памяти, и ждать словари не придётся.
             if let Some(line) = name.as_deref() {
                 self.warm_words(line);
+                // Русский перевод подхватывается сам, в фоне.
+                self.queue_translation_here(time_ms, line);
             }
 
             let label = name.unwrap_or_else(|| crate::tr!("закладка", "bookmark").into());

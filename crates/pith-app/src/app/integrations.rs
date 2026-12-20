@@ -82,6 +82,7 @@ impl PithApp {
         self.settings.tmdb_key = draft.tmdb_key.trim().to_string();
 
         self.save_settings();
+        self.recheck_db();
         self.integrations.status = AccessStatus::Saved;
 
         tracing::info!(

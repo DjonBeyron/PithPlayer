@@ -301,6 +301,7 @@ impl PithApp {
         let mut cut = false;
         let mut fresh = Vec::new();
         let mut done = None;
+        let mut finished_popup = None;
 
         for event in news {
             match event {
@@ -329,6 +330,11 @@ impl PithApp {
                         done = Some(summary(&answer).text);
                     }
 
+                    // Окно «готово» поверх кадра — отдельно от окна выгрузки.
+                    if let Ok(report) = answer.as_ref() {
+                        finished_popup = Some((report.clone(), dialog.film_name()));
+                    }
+
                     dialog.stage = finish(*answer);
                 }
             }
@@ -350,6 +356,11 @@ impl PithApp {
                     ),
                 ));
             }
+        }
+
+        if let Some((report, film)) = finished_popup {
+            self.db_confirmed();
+            self.push_export_popup(&report, &film);
         }
 
         // Спрятанное окно после работы не нужно: итог сказан уведомлением,

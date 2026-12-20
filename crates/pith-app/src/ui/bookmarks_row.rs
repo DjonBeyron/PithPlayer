@@ -12,6 +12,16 @@ use crate::ui::{format_time, icons};
 /// Ширина колонки со временем: столько занимает «0:00:00».
 const TIME_COLUMN: f32 = 52.0;
 
+/// Что известно о строке, кроме самой закладки.
+pub(super) struct RowState<'a> {
+    pub can_extract: bool,
+    /// Сколько секунд осталось до удаления по таймеру.
+    pub removal_left: Option<f64>,
+    /// Ход распознавания текста с кадра: доля и стадия.
+    pub ocr: Option<(f32, &'a str)>,
+    pub selected: bool,
+}
+
 /// Одна строка списка: время, название, кнопки.
 ///
 /// Кнопки выкладываются справа налево первыми, поэтому стоят ровным
@@ -21,11 +31,16 @@ pub(super) fn show(
     ui: &mut egui::Ui,
     bookmark: &pith_store::TimeBookmark,
     others: &[String],
-    can_extract: bool,
-    removal_left: Option<f64>,
-    ocr: Option<(f32, &str)>,
+    state: &RowState,
     actions: &mut PanelActions,
 ) {
+    let (can_extract, removal_left, ocr, selected) = (
+        state.can_extract,
+        state.removal_left,
+        state.ocr,
+        state.selected,
+    );
+
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
 
@@ -34,7 +49,7 @@ pub(super) fn show(
 
             // Остаток строки — под время и название.
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                show_row_text(ui, bookmark, others, actions);
+                show_row_text(ui, bookmark, others, selected, actions);
             });
         });
     });
@@ -142,8 +157,15 @@ fn show_row_text(
     ui: &mut egui::Ui,
     bookmark: &pith_store::TimeBookmark,
     others: &[String],
+    selected: bool,
     actions: &mut PanelActions,
 ) {
+    // Отметка выделения: выбранным закладкам актёр записывается пачкой.
+    let mut mark = selected;
+    if ui.checkbox(&mut mark, "").changed() {
+        actions.toggle_select = Some(bookmark.time_ms);
+    }
+
     ui.allocate_ui_with_layout(
         egui::vec2(TIME_COLUMN, ui.available_height()),
         egui::Layout::left_to_right(egui::Align::Center),

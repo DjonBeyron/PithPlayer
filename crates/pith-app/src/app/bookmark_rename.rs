@@ -11,6 +11,11 @@ pub struct BookmarkRename {
     /// Какую закладку правим — время метки.
     pub time_ms: i64,
     pub name: String,
+    /// Русский перевод реплики (поле `rus` в базе).
+    pub rus: String,
+    /// Название и перевод, с которых начали, — по ним видно, что менялось.
+    pub was_name: String,
+    pub was_rus: String,
     /// Кто в кадре: по полю на актёра. В списке отрезков не показываются —
     /// видны только здесь. Всегда есть хотя бы одно поле.
     pub actors: Vec<String>,
@@ -51,10 +56,21 @@ impl PithApp {
         }
 
         let focus_actor = !name.trim().is_empty();
+        let rus = current
+            .as_ref()
+            .and_then(|b| b.rus.clone())
+            .unwrap_or_default();
+        let was_name = current
+            .as_ref()
+            .and_then(|b| b.name.clone())
+            .unwrap_or_default();
 
         self.bookmark_rename = Some(BookmarkRename {
             time_ms,
             name,
+            was_rus: rus.clone(),
+            rus,
+            was_name,
             actors: actor_fields(current.as_ref().and_then(|b| b.actor.as_deref())),
             focus_new_actor: false,
             focus_pending: true,
@@ -141,13 +157,41 @@ impl PithApp {
             return;
         };
 
-        bookmark.name = if name.is_empty() { None } else { Some(name) };
+        bookmark.name = if name.is_empty() {
+            None
+        } else {
+            Some(name.clone())
+        };
+
+        // Перевод: правили руками — берём правку; поменяли реплику, а перевод
+        // не трогали — старый перевод не годится, подхватим новый.
+        let rus = dialog.rus.trim().to_string();
+        let name_changed = name != dialog.was_name.trim();
+        let stale = name_changed && rus == dialog.was_rus.trim();
+        bookmark.rus = (!rus.is_empty() && !stale).then_some(rus);
+        let retranslate = stale.then(|| name.clone());
         bookmark.actor = if actor.is_empty() { None } else { Some(actor) };
 
+        let key = (self.video_key_for_rename(), dialog.time_ms);
         self.bookmarks.save();
+
+        if let (Some(text), (Some((video, list)), time_ms)) = (retranslate, key) {
+            self.queue_translation(video, list, time_ms, &text);
+        }
+
         self.rename_placed = false;
         self.save_settings();
         self.show_notice(crate::tr!("Закладка переименована", "Bookmark renamed"));
+    }
+}
+
+impl PithApp {
+    /// Видео и активный список — куда относится правка названия.
+    fn video_key_for_rename(&self) -> Option<(String, String)> {
+        Some((
+            self.current_video_name()?,
+            self.current_bookmarks()?.active_list.clone(),
+        ))
     }
 }
 

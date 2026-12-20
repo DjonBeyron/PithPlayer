@@ -15,6 +15,8 @@ pub struct Entry {
     pub actor: Option<String>,
     /// Транскрипция реплики: `|hiː| |ɪz|`. Пусто — не запрашивали.
     pub ipa: String,
+    /// Русский перевод реплики (поле `rus`). Пусто — перевода нет.
+    pub rus: String,
 }
 
 /// Итог пакетной записи.
@@ -120,18 +122,26 @@ fn normalize(text: &str) -> String {
 
 fn record(entry: &Entry, actor: &str, film: &str, num: u64, at: u64) -> Value {
     let text = entry.text.trim();
+    let rus = entry.rus.trim();
     let mut map = Map::new();
 
     map.insert("id".into(), json!(new_id(at)));
     map.insert("num".into(), json!(num));
     map.insert("createdAt".into(), json!(at));
     map.insert("eng".into(), json!(text));
-    for empty in ["rus", "description", "word", "translations", "chat"] {
+    map.insert("rus".into(), json!(rus));
+    for empty in ["description", "word", "translations", "chat"] {
         map.insert(empty.into(), json!(""));
     }
     map.insert("actor".into(), json!(actor));
     map.insert("film".into(), json!(film));
-    map.insert("name".into(), json!(text));
+    // Как у самого CodeEditVideo: с переводом имя — «английский - русский».
+    let name = if rus.is_empty() {
+        text.to_string()
+    } else {
+        format!("{text} - {rus}")
+    };
+    map.insert("name".into(), json!(name));
     map.insert("updatedAt".into(), json!(at));
     map.insert("ipaSentence".into(), json!(entry.ipa));
     // Как у записей, пришедших из плеера: повторно их досылать не нужно.
@@ -176,6 +186,7 @@ mod tests {
             text: text.into(),
             actor: actor.map(Into::into),
             ipa: "|hiː|".into(),
+            rus: String::new(),
         }
     }
 
@@ -210,6 +221,20 @@ mod tests {
         assert_eq!(d["records"][1]["film"], "Фильм: Тест");
         assert_eq!(d["records"][1]["actor"], "Леон (Leon)");
         assert_eq!(d["records"][1]["eng"], "Hi");
+    }
+
+    #[test]
+    fn перевод_уходит_в_rus_и_в_имя() {
+        let mut d = doc();
+        let mut with = entry("He is nuts", None);
+        with.rus = " Он спятил ".into();
+
+        append(&mut d, "Фильм: Тест", &[with, entry("Yo", None)], 1000).expect("добавлено");
+
+        assert_eq!(d["records"][1]["rus"], "Он спятил");
+        assert_eq!(d["records"][1]["name"], "He is nuts - Он спятил");
+        assert_eq!(d["records"][2]["rus"], "");
+        assert_eq!(d["records"][2]["name"], "Yo");
     }
 
     #[test]

@@ -27,6 +27,23 @@ pub(super) fn show_add_mode(app: &mut PithApp, ui: &mut egui::Ui) {
         app.set_actors_add_mode(on);
     }
 
+    let selected = app.selection_count();
+    if selected > 0 {
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new(tr!(
+                    format!("Выбрано закладок: {selected} — актёр запишется всем"),
+                    format!("Bookmarks selected: {selected} — the actor goes to all of them")
+                ))
+                .color(theme::PANEL_ACCENT)
+                .size(12.0),
+            );
+            if ui.small_button(tr!("Снять", "Clear")).clicked() {
+                app.clear_selection();
+            }
+        });
+    }
+
     ui.add_space(6.0);
 }
 

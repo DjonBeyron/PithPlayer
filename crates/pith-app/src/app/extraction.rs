@@ -315,6 +315,15 @@ impl PithApp {
         self.extraction.progress = None;
         self.extraction.events = None;
         self.show_notice(&summarize(progress));
+
+        // Окно «готово»: не блокирует закрытие и уходит вместе с плеером.
+        let folder = self.fragments_output_dir();
+        self.push_done_popup(
+            crate::tr!("Нарезка готова", "Cutting done").to_string(),
+            vec![summarize(progress)],
+            None,
+            folder,
+        );
     }
 }
 

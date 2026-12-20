@@ -27,7 +27,11 @@ pub struct Shown {
 pub struct DeeplState {
     pub settings: DeeplSettings,
     /// Уже переведённое: (реплика, язык) → перевод. Повторный щелчок бесплатен.
-    cache: HashMap<(String, String), String>,
+    pub(super) cache: HashMap<(String, String), String>,
+    /// Закладки, которым ждёт русский перевод: видео, список, время, реплика.
+    pub(super) rus_queue: Vec<(String, String, i64, String)>,
+    /// Идущие переводы закладок.
+    pub(super) rus_jobs: Vec<super::deepl_rus::RusJob>,
     waiting: Option<Receiver<Translated>>,
     pub shown: Option<Shown>,
     /// Итог проверки ключа в окне интеграций.
@@ -161,7 +165,9 @@ impl PithApp {
     }
 
     /// Забирает готовый перевод и итог проверки ключа.
-    pub(super) fn poll_deepl(&mut self) {
+    pub(super) fn poll_deepl(&mut self, ctx: &egui::Context) {
+        self.poll_rus(ctx);
+
         if let Some(receiver) = self.deepl.waiting.as_ref()
             && let Ok(answer) = receiver.try_recv()
         {

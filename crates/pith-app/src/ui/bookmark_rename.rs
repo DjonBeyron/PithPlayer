@@ -81,6 +81,24 @@ fn show_body(app: &mut PithApp, ui: &mut egui::Ui) -> (bool, bool) {
                 .hint_text(tr!("Реплика из фильма", "A line from the film")),
         );
 
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new(tr!(
+                "Перевод на русский (в базу, поле rus)",
+                "Russian translation (database field rus)"
+            ))
+            .color(theme::TEXT_SECONDARY)
+            .small(),
+        );
+        ui.add(
+            egui::TextEdit::singleline(&mut fields.rus)
+                .desired_width(f32::INFINITY)
+                .hint_text(tr!(
+                    "Подхватывается сам при добавлении закладки",
+                    "Picked up automatically when the bookmark is added"
+                )),
+        );
+
         // Актёры отдельными полями: в списке отрезков их не видно, а имя
         // закладки идёт в имя вырезанного файла — мешать их нельзя.
         // Несколько актёров уйдут в базу как «актёр1 || актёр2».

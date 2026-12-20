@@ -14,10 +14,13 @@ mod bookmarks_panel;
 mod child_window;
 mod clipboard;
 mod crop;
+mod db_status;
 mod deepl;
+mod deepl_rus;
 mod dev_mode;
 mod dialogs;
 mod dictionary;
+mod done_popup;
 mod export;
 mod export_cev;
 mod export_event;
@@ -45,6 +48,7 @@ mod preview;
 mod preview_source;
 mod search;
 mod seek;
+mod selection;
 mod startup;
 mod subtitle_style;
 mod subtitles;
@@ -66,7 +70,9 @@ pub use actor_rename::ActorRename;
 pub use actors::{ActorsState, CastStatus, PhotoPreview};
 pub use bookmark_rename::BookmarkRename;
 use clipboard::Notice;
+pub use db_status::{DbState, DbStatus};
 pub use deepl::DeeplState;
+pub use done_popup::DonePopup;
 pub use export::{ExportDialog, ExportStage, NameLanguage};
 pub use export_cev::DupPolicy;
 pub use export_log::{LogKind, LogLine};
@@ -210,6 +216,17 @@ pub struct PithApp {
     pub decoder_info: String,
     /// Перевод реплик через DeepL: настройки, память и показанный перевод.
     deepl: DeeplState,
+    /// Подключение к базе: показывается строкой внизу панели.
+    db: DbState,
+    /// Окна «готово» поверх кадра.
+    done_popups: Vec<DonePopup>,
+    popup_seq: u64,
+    /// Закрытие отменено из-за идущей работы — показано предупреждение.
+    close_warning: Option<&'static str>,
+    /// Человек подтвердил закрытие, несмотря на работу.
+    force_closing: bool,
+    /// Выделенные в списке закладки (для пакетной записи актёра).
+    selection: selection::BookmarkSelection,
     /// Распознавание текста с кадра для закладок без субтитров.
     ocr: OcrState,
     /// Открытое окно выгрузки отрезков в базу.
