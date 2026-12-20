@@ -6,7 +6,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-# Тот же лёгкий клиент, что у базы фильмов и Notion: запросов немного,
+# Тот же лёгкий клиент, что у базы фильмов и GitHub: запросов немного,
 # все блокирующие и все в отдельном потоке.
 ureq = "3"
 thiserror.workspace = true

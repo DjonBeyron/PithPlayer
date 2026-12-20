@@ -193,7 +193,7 @@ pub struct PithApp {
     actors: ActorsState,
     /// Фотографии актёров: кэш текстур и загрузок.
     photos: photos::PhotoCache,
-    /// Окно интеграций: доступ к Notion и ключ базы фильмов.
+    /// Окно интеграций: токен GitHub и ключи.
     integrations: IntegrationsState,
 
     /// Окно горячих клавиш и ловля назначаемой клавиши.
@@ -212,7 +212,7 @@ pub struct PithApp {
     deepl: DeeplState,
     /// Распознавание текста с кадра для закладок без субтитров.
     ocr: OcrState,
-    /// Открытое окно выгрузки отрезков в Notion.
+    /// Открытое окно выгрузки отрезков в базу.
     export: Option<ExportDialog>,
     /// Панель отрезков показана наведением на правый край.
     bookmarks_panel: bool,

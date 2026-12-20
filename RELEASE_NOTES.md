@@ -30,8 +30,7 @@ in `PATH`) for cutting; playback works without them.
 
 ## Before in 5.2.0
 
-- **Export goes only to the GitHub database (CodeEditVideo).** Notion is gone.
-  The line, the film and the actor are written natively; the export warns if
+- **Export goes only to the GitHub database (CodeEditVideo).** The line, the film and the actor are written natively; the export warns if
   the same line for the same film is already there.
 - **Bookmarks panel**: double-click the text to edit the name and the actor;
   the rename window is a window of its own, remembers its place (even on a

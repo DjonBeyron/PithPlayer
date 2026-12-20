@@ -294,7 +294,7 @@ impl PithApp {
 
         list.set_actor(target.time_ms, Some(value));
 
-        // Номер по порядку — тот же, что уйдёт заголовком строки в Notion:
+        // Номер по порядку — тот же, что уйдёт номером записи в базе:
         // по нему закладку и находят в списке.
         let number = list
             .bookmarks

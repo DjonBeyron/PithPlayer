@@ -134,7 +134,7 @@ fn record(entry: &Entry, actor: &str, film: &str, num: u64, at: u64) -> Value {
     map.insert("name".into(), json!(text));
     map.insert("updatedAt".into(), json!(at));
     map.insert("ipaSentence".into(), json!(entry.ipa));
-    // Как у записей, пришедших из плеера: в Notion их досылать не нужно.
+    // Как у записей, пришедших из плеера: повторно их досылать не нужно.
     map.insert("pushed".into(), json!(true));
 
     Value::Object(map)

@@ -49,7 +49,7 @@ pub(super) struct PanelActions {
     pub(super) clear: bool,
     pub(super) extract_active: bool,
     pub(super) extract_all: bool,
-    /// Выгрузить активный список в Notion.
+    /// Выгрузить активный список в базу.
     pub(super) export: bool,
     /// Вырезать один отрезок — метка, напротив которой нажали ножницы.
     pub(super) extract_one: Option<i64>,

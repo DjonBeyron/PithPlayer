@@ -1,7 +1,7 @@
 //! Раздел DeepL в окне интеграций: токен, языки перевода и проверка ключа.
 //!
 //! Правится сразу и сохраняется в `deepl.json`: это не черновик, как
-//! у Notion, — токену нечем вытеснить рабочее значение.
+//! у токена GitHub, — ключу нечем вытеснить рабочее значение.
 
 use super::integrations::{show_field, show_hint, show_section, show_status};
 use crate::app::{AccessStatus, PithApp};

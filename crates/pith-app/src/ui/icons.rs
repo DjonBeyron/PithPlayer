@@ -183,7 +183,7 @@ pub const CLOSE: Icon = Icon {
     fallback: Fallback::Sign("x"),
 };
 
-/// Выгрузить в Notion — стрелка вверх из ящика.
+/// Выгрузить в базу — стрелка вверх из ящика.
 pub const UPLOAD: Icon = Icon {
     glyph: "\u{E898}",
     fallback: Fallback::Word("Выгрузить", "Export"),

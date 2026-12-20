@@ -125,7 +125,7 @@ fn show_name_field(app: &mut PithApp, ui: &mut egui::Ui) {
     );
 }
 
-/// Карточка вида картины и того, что уйдёт в Notion.
+/// Карточка вида картины и того, что уйдёт в базу.
 fn show_kind_card(app: &mut PithApp, ui: &mut egui::Ui) {
     dialog::card(ui, |ui| {
         let Some(state) = app.export_dialog() else {
