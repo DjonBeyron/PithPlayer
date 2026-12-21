@@ -168,7 +168,7 @@ impl PithApp {
         let Some(list) = self.current_bookmarks().and_then(|v| v.active()) else {
             return Vec::new();
         };
-        let Some(dir) = self.output_dir_for(list) else {
+        let Some(dir) = self.output_dir_for(list).map(|base| self.film_dir(base)) else {
             return Vec::new();
         };
 
@@ -186,7 +186,7 @@ impl PithApp {
         let Some(list) = self.current_bookmarks().and_then(|v| v.active()) else {
             return Vec::new();
         };
-        let Some(dir) = self.output_dir_for(list) else {
+        let Some(dir) = self.output_dir_for(list).map(|base| self.film_dir(base)) else {
             return Vec::new();
         };
         let Some(bookmark) = list.bookmarks.iter().find(|b| b.time_ms == time_ms) else {
@@ -214,7 +214,7 @@ impl PithApp {
             .filter(|list| !list.bookmarks.is_empty())
             .filter_map(|list| {
                 let dir = self
-                    .output_dir_for(list)?
+                    .film_dir(self.output_dir_for(list)?)
                     .join(pith_fragments::sanitize(&list.name));
 
                 Some(ListPlan {
@@ -317,7 +317,7 @@ impl PithApp {
         self.show_notice(&summarize(progress));
 
         // Окно «готово»: не блокирует закрытие и уходит вместе с плеером.
-        let folder = self.fragments_output_dir();
+        let folder = self.fragments_output_dir().map(|base| self.film_dir(base));
         self.push_done_popup(
             crate::tr!("Нарезка готова", "Cutting done").to_string(),
             vec![summarize(progress)],

@@ -30,6 +30,7 @@ mod export_start;
 mod extraction;
 mod extraction_queue;
 mod file_types;
+mod film_folder;
 mod fragment_settings;
 mod frame;
 mod history;
@@ -227,6 +228,8 @@ pub struct PithApp {
     force_closing: bool,
     /// Выделенные в списке закладки (для пакетной записи актёра).
     selection: selection::BookmarkSelection,
+    /// Названия картин, под которыми видео уходило в базу (и папок отрезков).
+    film_titles: pith_store::FilmTitles,
     /// Распознавание текста с кадра для закладок без субтитров.
     ocr: OcrState,
     /// Открытое окно выгрузки отрезков в базу.

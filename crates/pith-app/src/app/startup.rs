@@ -116,6 +116,7 @@ impl PithApp {
             close_warning: None,
             force_closing: false,
             selection: Default::default(),
+            film_titles: pith_store::FilmTitles::load(data_paths.clone()),
             ocr: OcrState::new(ocr_settings),
             export: None,
             settings,

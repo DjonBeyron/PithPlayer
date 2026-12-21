@@ -56,6 +56,12 @@ impl PithApp {
             return;
         }
 
+        // Название картины запоминается: под ним же ляжет папка отрезков.
+        let title = dialog.chosen_title().to_string();
+        if let Some(video) = self.current_video_name() {
+            self.film_titles.set(&video, &title);
+        }
+
         let rows = self.export_rows();
         if rows.is_empty() {
             self.show_notice(crate::tr!(
