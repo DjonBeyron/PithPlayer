@@ -62,7 +62,13 @@ impl PithApp {
 
         let film_name = dialog.film_name();
         let sounding = dialog.transcribe;
-        let deepl_key = self.deepl.settings.token.clone();
+        let (decision_sender, decisions) = channel();
+        let translate = super::export_translate::TranslateCtx {
+            key: self.deepl.settings.token.clone(),
+            video: self.current_path.clone().unwrap_or_default(),
+            subs: self.russian_subtitle_source(),
+            decisions,
+        };
         let known = if sounding {
             self.sounds.snapshot()
         } else {
@@ -83,6 +89,7 @@ impl PithApp {
                 total: rows.len(),
             };
             dialog.events = Some(receiver);
+            dialog.decision = Some(decision_sender);
         }
 
         std::thread::spawn(move || {
@@ -138,7 +145,16 @@ impl PithApp {
             )));
 
             let mut entries: Vec<Entry> = rows.iter().map(entry).collect();
-            translate_missing(&mut entries, &deepl_key, &sender);
+            let times: Vec<i64> = rows.iter().map(|r| r.time_ms).collect();
+
+            if !super::export_translate::resolve(&mut entries, &times, &translate, &sender) {
+                let answer =
+                    Err(crate::tr!("Выгрузка отменена", "The export was cancelled").to_string());
+                let _ = sender.send(ExportEvent::Log(summary(&answer)));
+                let _ = sender.send(ExportEvent::Finished(Box::new(answer)));
+                ctx.request_repaint();
+                return;
+            }
             let total = entries.len();
 
             let answer = cev.push(&film_name, &entries).map_err(|e| e.to_string());
@@ -192,59 +208,6 @@ fn empty_report() -> Report {
         created: 0,
         first_number: 0,
         without_actor: 0,
-    }
-}
-
-/// Переводит на русский реплики, у которых перевода ещё нет (поле `rus`).
-///
-/// Нет ключа DeepL — ничего не делает. Первая же неудача (лимит, сеть)
-/// останавливает перевод: остальные записи уйдут без него, выгрузка идёт.
-fn translate_missing(
-    entries: &mut [Entry],
-    key: &str,
-    sender: &std::sync::mpsc::Sender<ExportEvent>,
-) {
-    let Some(client) = pith_deepl::Deepl::new(key) else {
-        return;
-    };
-
-    let missing: Vec<usize> = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, e)| {
-            e.rus.trim().is_empty()
-                && !e.text.trim().is_empty()
-                && !super::deepl_rus::has_cyrillic(&e.text)
-        })
-        .map(|(index, _)| index)
-        .collect();
-
-    if missing.is_empty() {
-        return;
-    }
-
-    let _ = sender.send(ExportEvent::Log(LogLine::new(
-        LogKind::Step,
-        crate::tr!(
-            format!("Перевожу на русский: {}", missing.len()),
-            format!("Translating to Russian: {}", missing.len())
-        ),
-    )));
-
-    for index in missing {
-        match client.translate(entries[index].text.trim(), "RU") {
-            Ok(rus) => entries[index].rus = rus,
-            Err(e) => {
-                let _ = sender.send(ExportEvent::Log(LogLine::new(
-                    LogKind::Failed,
-                    crate::tr!(
-                        format!("Перевод остановлен: {e}"),
-                        format!("Translation stopped: {e}")
-                    ),
-                )));
-                return;
-            }
-        }
     }
 }
 

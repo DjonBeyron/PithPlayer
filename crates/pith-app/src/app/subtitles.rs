@@ -267,6 +267,7 @@ mod tests {
 
     fn дорожка(id: i64, title: &str, lang: &str, default: bool) -> Track {
         Track {
+            external_file: None,
             id,
             kind: TrackKind::Subtitle,
             title: Some(title.to_string()),

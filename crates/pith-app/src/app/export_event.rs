@@ -25,5 +25,11 @@ pub(super) enum ExportEvent {
         count: usize,
         samples: Vec<String>,
     },
+    /// DeepL не справился: поток ждёт решения человека.
+    TranslationProblem {
+        reason: String,
+        missing: usize,
+        has_subs: bool,
+    },
     Finished(Box<Result<Report, String>>),
 }

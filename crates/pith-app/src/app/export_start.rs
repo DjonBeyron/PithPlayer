@@ -85,6 +85,7 @@ impl PithApp {
             .enumerate()
             .map(|(index, bookmark)| Row {
                 number: index + 1,
+                time_ms: bookmark.time_ms,
                 text: bookmark.name.clone().unwrap_or_default(),
                 // Несколько актёров — одной строкой «актёр1 || актёр2».
                 actor: bookmark

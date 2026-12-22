@@ -31,6 +31,13 @@ pub enum ExportStage {
     Done(Report),
     /// В базе уже есть такие отрезки — ждём решения человека.
     Duplicates { count: usize, samples: Vec<String> },
+    /// Перевод не получился: ждём решения (повторить, пропустить, отменить).
+    TranslationProblem {
+        reason: String,
+        missing: usize,
+        has_subs: bool,
+        total: usize,
+    },
     /// Не вышло вовсе: до строк дело не дошло.
     Failed(String),
 }
@@ -83,6 +90,8 @@ pub struct ExportDialog {
     /// у полосы двенадцать секунд незачем — работа от этого не быстрее.
     pub(super) visible: bool,
     pub(super) events: Option<Receiver<ExportEvent>>,
+    /// Куда отвечать потоку выгрузки, когда он ждёт решения.
+    pub(super) decision: Option<std::sync::mpsc::Sender<super::export_translate::Decision>>,
 }
 
 impl ExportDialog {
@@ -197,6 +206,7 @@ impl PithApp {
             log: Vec::new(),
             visible: true,
             events: None,
+            decision: None,
         });
     }
 
@@ -261,30 +271,6 @@ impl PithApp {
         self.settings.export_cut_after = dialog.cut_after;
     }
 
-    /// Ставит окно выгрузки туда, где оно стояло в прошлый раз.
-    ///
-    /// Только при показе: дальше размером и положением распоряжается
-    /// пользователь.
-    pub fn place_export_window(
-        &mut self,
-        builder: egui::ViewportBuilder,
-        default_size: [f32; 2],
-    ) -> egui::ViewportBuilder {
-        let saved = self.settings.export_window;
-        let Some(dialog) = self.export.as_mut() else {
-            return builder;
-        };
-
-        super::child_window::place(builder, saved, default_size, &mut dialog.placed)
-    }
-
-    /// Запоминает, куда окно перетащили. На диск ляжет при закрытии.
-    pub fn track_export_window(&mut self, ctx: &egui::Context) {
-        if let Some(geometry) = super::child_window::geometry(ctx) {
-            self.settings.export_window = Some(geometry);
-        }
-    }
-
     /// Забирает вести от рабочего потока.
     pub(super) fn poll_export(&mut self) {
         let Some(dialog) = self.export.as_mut() else {
@@ -312,6 +298,23 @@ impl PithApp {
                 ExportEvent::Words(words) => fresh = words,
                 ExportEvent::Step { done, total } => {
                     dialog.stage = ExportStage::Working { done, total };
+                }
+                ExportEvent::TranslationProblem {
+                    reason,
+                    missing,
+                    has_subs,
+                } => {
+                    let total = match dialog.stage {
+                        ExportStage::Working { total, .. }
+                        | ExportStage::Sounding { total, .. } => total,
+                        _ => 1,
+                    };
+                    dialog.stage = ExportStage::TranslationProblem {
+                        reason,
+                        missing,
+                        has_subs,
+                        total,
+                    };
                 }
                 ExportEvent::Duplicates { count, samples } => {
                     dialog.events = None;

@@ -1,4 +1,4 @@
-# Pith Player 5.3.1
+# Pith Player 5.3.2
 
 A Windows video player for people who cut clips out of video. Watch, mark the
 moments with `T`, press one button — every mark becomes its own video file, in
@@ -8,15 +8,24 @@ seconds, without re-encoding and without losing quality.
 
 | File | What it is |
 |---|---|
-| `PithPlayer-5.3.1-setup.exe` | Installer. Offers to download FFmpeg, so cutting works out of the box. |
-| `PithPlayer-5.3.1-portable.zip` | Unzip anywhere and run `pith-player.exe`. |
+| `PithPlayer-5.3.2-setup.exe` | Installer. Offers to download FFmpeg, so cutting works out of the box. |
+| `PithPlayer-5.3.2-portable.zip` | Unzip anywhere and run `pith-player.exe`. |
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 
 The portable build needs `ffmpeg.exe` and `ffprobe.exe` next to the player (or
 in `PATH`) for cutting; playback works without them.
 
-## What is new in 5.3.1
+## What is new in 5.3.2
+
+- **Translation at export reworked.** Records without a Russian translation are
+  translated with DeepL first. If that fails (no key, quota, network) the export
+  window says why and asks: **Retry**, **Skip** or **Cancel**. *Skip* takes the
+  translation from the Russian subtitles at the same time as the bookmark
+  (embedded track or an external file); with no Russian subtitles the records go
+  without a translation. The translation lands in the database field `rus`.
+
+## Before in 5.3.1
 
 - **Cut fragments go into a folder named after the film or series** — the same
   clean title that is sent to the database. The folder is created inside the

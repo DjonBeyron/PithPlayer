@@ -41,6 +41,8 @@ pub struct Track {
     pub forced: bool,
     /// Выбрана сейчас.
     pub selected: bool,
+    /// Внешний файл дорожки (субтитры рядом с видео). `None` — дорожка внутри файла.
+    pub external_file: Option<String>,
 }
 
 impl Track {
@@ -89,6 +91,8 @@ struct RawTrack {
     forced: bool,
     #[serde(default)]
     selected: bool,
+    #[serde(default, rename = "external-filename")]
+    external_filename: Option<String>,
 }
 
 impl Engine {
@@ -211,6 +215,7 @@ fn parse_tracks(json: &str) -> Vec<Track> {
                 default: t.default,
                 forced: t.forced,
                 selected: t.selected,
+                external_file: t.external_filename.filter(|s| !s.is_empty()),
             })
         })
         .collect()
@@ -222,6 +227,7 @@ mod tests {
 
     fn дорожка(title: Option<&str>, lang: Option<&str>, forced: bool) -> Track {
         Track {
+            external_file: None,
             id: 1,
             kind: TrackKind::Subtitle,
             title: title.map(String::from),
